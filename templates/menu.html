@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comedy show · Sagrado Corazón</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<style>
+  body {
+    min-height:100vh; display:flex; align-items:center; justify-content:center;
+    background:linear-gradient(135deg,#0d1117 0%,#161b22 100%);
+    font-family:'Segoe UI',sans-serif; padding:24px;
+  }
+  .wrapper { width:100%; max-width:460px; }
+  .brand { text-align:center; margin-bottom:36px; }
+  .brand h1 { color:#f0f6fc; font-weight:800; font-size:2rem; margin:0; }
+  .brand p  { color:#8b949e; margin:4px 0 0; font-size:.95rem; }
+
+  .menu-card {
+    display:block; border-radius:18px; padding:24px 20px;
+    text-decoration:none; margin-bottom:14px;
+    border:2px solid transparent;
+    transition:transform .15s, box-shadow .15s, border-color .15s;
+    background:#161b22;
+  }
+  .menu-card:hover {
+    transform:translateY(-3px);
+    box-shadow:0 8px 24px rgba(0,0,0,.4);
+    text-decoration:none;
+  }
+  .menu-card.admin    { border-color:#1f6feb; }
+  .menu-card.porteria { border-color:#238636; }
+  .menu-card.encargado{ border-color:#9e6a03; }
+
+  .menu-card .icon { font-size:2.2rem; margin-bottom:10px; display:block; }
+  .menu-card .title {
+    font-size:1.2rem; font-weight:700; color:#f0f6fc; display:block; margin-bottom:4px;
+  }
+  .menu-card .desc { font-size:.85rem; color:#8b949e; display:block; }
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+  <div class="brand">
+    <h1>Comedy show</h1>
+    <p>Colegio del Sagrado Corazón de Jesús</p>
+  </div>
+
+  <a href="/admin" class="menu-card admin">
+    <span class="icon">🔑</span>
+    <span class="title">Administración</span>
+    <span class="desc">Verificar comprobantes, gestionar pagos y estadísticas</span>
+  </a>
+
+  <a href="/porteria" class="menu-card porteria">
+    <span class="icon">🚪</span>
+    <span class="title">Portería</span>
+    <span class="desc">Escáner QR para control de acceso al evento</span>
+  </a>
+
+  <a href="/registro" class="menu-card encargado">
+    <span class="icon">📋</span>
+    <span class="title">Ingreso de estudiantes</span>
+    <span class="desc">Registrar comprobante de pago SINPE</span>
+  </a>
+
+</div>
+</body>
+</html>

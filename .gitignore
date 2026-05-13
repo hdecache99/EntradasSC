@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+uploads/
+checkins.json
+payments.json
+accounts.json
+.env

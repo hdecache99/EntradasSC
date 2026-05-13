@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ingreso · Comedy show</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<style>
+  body { background:#f0f4f8; font-family:'Segoe UI',sans-serif; min-height:100vh; }
+
+  .card-main {
+    border-radius:18px; border:none;
+    box-shadow:0 4px 18px rgba(0,0,0,.10);
+    overflow:hidden;
+  }
+
+  .step-header {
+    background:#fff; border-bottom:1px solid #e9ecef;
+    padding:14px 20px;
+    display:flex; align-items:center; gap:12px;
+  }
+  .step-badge {
+    width:28px; height:28px; border-radius:50%;
+    background:#0d6efd; color:#fff;
+    font-size:.82rem; font-weight:700;
+    display:flex; align-items:center; justify-content:center;
+    flex-shrink:0;
+  }
+  .step-title  { font-weight:700; font-size:1rem; margin:0; }
+  .step-sub    { font-size:.8rem; color:#6c757d; margin:0; }
+
+  .step-body { padding:24px 20px; background:#fff; }
+
+  .big-input {
+    font-size:1.15rem; border-radius:12px;
+    border:2px solid #dee2e6; padding:13px 16px;
+    width:100%;
+  }
+  .big-input:focus { border-color:#0d6efd; box-shadow:0 0 0 3px rgba(13,110,253,.15); outline:none; }
+
+  .drop-zone {
+    border:2px dashed #adb5bd; border-radius:12px;
+    padding:28px 16px; text-align:center; cursor:pointer;
+    background:#fafafa; transition:border-color .2s, background .2s;
+  }
+  .drop-zone:hover, .drop-zone.over { border-color:#0d6efd; background:#f0f5ff; }
+
+  .result-item {
+    border:1px solid #e9ecef; border-radius:10px;
+    padding:11px 14px; margin-bottom:8px; cursor:pointer;
+    background:#fff; transition:border-color .15s, background .15s;
+  }
+  .result-item:hover { border-color:#0d6efd; background:#f0f5ff; }
+
+  .status-card {
+    border-radius:14px; padding:20px; text-align:center;
+  }
+  .status-card.espera    { background:#fffbea; border:2px solid #fbbf24; }
+  .status-card.rechazado { background:#fff5f5; border:2px solid #ef4444; }
+
+  .qr-box { background:#fff; border-radius:12px; padding:14px; box-shadow:0 2px 8px rgba(0,0,0,.08); }
+
+  #toastArea {
+    position:fixed; top:16px; left:50%; transform:translateX(-50%);
+    z-index:9999; width:90%; max-width:420px;
+  }
+
+  .mis-entradas-card {
+    border-radius:14px; border:1px solid #dee2e6;
+    background:#fff; overflow:hidden;
+    box-shadow:0 2px 8px rgba(0,0,0,.06);
+  }
+  .mis-entradas-card .header {
+    padding:12px 16px; background:#f8f9fa;
+    border-bottom:1px solid #e9ecef;
+    display:flex; justify-content:space-between; align-items:center;
+  }
+  .reg-row { padding:12px 16px; border-bottom:1px solid #f0f0f0; }
+  .reg-row:last-child { border-bottom:none; }
+</style>
+</head>
+<body>
+<div class="container py-4" style="max-width:480px">
+
+  <!-- Header -->
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h5 class="fw-bold mb-0">Comedy show</h5>
+      <small class="text-muted">Sagrado Corazón</small>
+    </div>
+    <div class="d-flex gap-2">
+      <button id="btnSalir" class="btn btn-outline-secondary btn-sm" style="display:none" onclick="cerrarSesion()">Cambiar</button>
+      <a href="/" class="btn btn-outline-secondary btn-sm">← Menú</a>
+    </div>
+  </div>
+
+  <!-- ── PASO 1: Login / Registro ─────────────────────────────────────── -->
+  <div id="paso0" class="card-main mb-3">
+
+    <!-- Login -->
+    <div id="vistaLogin">
+      <div class="step-header">
+        <div class="step-badge">1</div>
+        <div>
+          <p class="step-title">Iniciar sesión</p>
+          <p class="step-sub">Ingresá con tu cédula y contraseña</p>
+        </div>
+      </div>
+      <div class="step-body">
+        <label class="form-label small text-muted fw-semibold mb-1">CÉDULA</label>
+        <input type="tel" id="loginCedula" class="big-input mb-3"
+          placeholder="Ej: 305160812" inputmode="numeric" maxlength="12" autocomplete="off">
+        <label class="form-label small text-muted fw-semibold mb-1">CONTRASEÑA</label>
+        <input type="password" id="loginPassword" class="big-input mb-2"
+          placeholder="Tu contraseña" autocomplete="current-password">
+        <div id="loginErr" class="text-danger small mb-2" style="display:none"></div>
+        <button class="btn btn-primary w-100 fw-semibold mt-1" onclick="hacerLogin()">
+          Ingresar →
+        </button>
+        <hr class="my-3">
+        <p class="text-center text-muted small mb-0">
+          ¿Primera vez? <a href="#" onclick="mostrarRegistro(); return false">Creá tu cuenta aquí</a>
+        </p>
+      </div>
+    </div>
+
+    <!-- Registro nuevo -->
+    <div id="vistaRegistro" style="display:none">
+      <div class="step-header">
+        <div class="step-badge" style="background:#198754">1</div>
+        <div>
+          <p class="step-title">Crear cuenta</p>
+          <p class="step-sub">Solo la primera vez</p>
+        </div>
+      </div>
+      <div class="step-body">
+        <label class="form-label small text-muted fw-semibold mb-1">NOMBRE COMPLETO</label>
+        <input type="text" id="regNombre" class="big-input mb-3"
+          placeholder="Ej: María Pérez González" autocomplete="name">
+        <label class="form-label small text-muted fw-semibold mb-1">CÉDULA</label>
+        <input type="tel" id="regCedula" class="big-input mb-3"
+          placeholder="Ej: 305160812" inputmode="numeric" maxlength="12" autocomplete="off">
+        <label class="form-label small text-muted fw-semibold mb-1">CONTRASEÑA</label>
+        <input type="password" id="regPassword" class="big-input mb-2"
+          placeholder="Elegí una contraseña" autocomplete="new-password">
+        <div id="regErr" class="text-danger small mb-2" style="display:none"></div>
+        <button class="btn btn-success w-100 fw-semibold mt-1" onclick="hacerRegistro()">
+          Crear cuenta →
+        </button>
+        <hr class="my-3">
+        <p class="text-center text-muted small mb-0">
+          ¿Ya tenés cuenta? <a href="#" onclick="mostrarLogin(); return false">Iniciá sesión</a>
+        </p>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Banda de sesión activa -->
+  <div id="sesionBanda" style="display:none; background:#e8f4fd; border:1px solid #bee3f8;"
+    class="mb-3 px-3 py-2 rounded-3 d-flex align-items-center gap-2">
+    <span style="font-size:1.3rem">👤</span>
+    <div>
+      <div class="fw-bold" id="sesionNombre" style="font-size:1rem"></div>
+      <div class="text-muted" style="font-size:.78rem" id="sesionCedula"></div>
+    </div>
+  </div>
+
+  <!-- ── PASO 2: Nombre del estudiante ─────────────────────────────────── -->
+  <div id="paso1" class="card-main mb-3" style="display:none">
+    <div class="step-header">
+      <div class="step-badge" style="background:#198754">2</div>
+      <div>
+        <p class="step-title">Estudiante</p>
+        <p class="step-sub" id="sub1">Buscá por nombre o apellido</p>
+      </div>
+    </div>
+    <div class="step-body">
+      <input type="text" id="nombreInput" class="big-input mb-2"
+        placeholder="Ej: Alfaro, María..." autocomplete="off">
+      <div id="searching" class="text-center text-muted small mt-1" style="display:none">Buscando…</div>
+      <div id="resultList" class="mt-2"></div>
+    </div>
+  </div>
+
+  <!-- ── PASO 3: Subir comprobante (nuevo) ─────────────────────────────── -->
+  <div id="pasoSubir" class="card-main mb-3" style="display:none">
+    <div class="step-header">
+      <div class="step-badge" style="background:#f59e0b">3</div>
+      <div>
+        <p class="step-title">Comprobante SINPE</p>
+        <p class="step-sub">Verificá los datos y subí el comprobante</p>
+      </div>
+    </div>
+    <div class="step-body">
+      <!-- Resumen del estudiante -->
+      <div class="rounded-3 p-3 mb-3" style="background:#f0f7ff; border:1px solid #bcd4f0">
+        <div class="fw-bold fs-6" id="subirNombre"></div>
+        <div class="text-muted small" id="subirSub"></div>
+        <hr class="my-2">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="text-muted small">Cantidad de entradas</span>
+          <div class="d-flex align-items-center gap-2">
+            <button class="btn btn-outline-secondary btn-sm px-2 py-0" style="font-size:1.1rem;line-height:1.6" onclick="cambiarQty(-1)">−</button>
+            <span id="qtyDisplay" class="fw-bold fs-5">1</span>
+            <button class="btn btn-outline-secondary btn-sm px-2 py-0" style="font-size:1.1rem;line-height:1.6" onclick="cambiarQty(1)">+</button>
+          </div>
+        </div>
+        <div class="d-flex justify-content-between align-items-center">
+          <span class="text-muted small">Monto a transferir</span>
+          <span class="fw-bold text-success fs-5" id="montoDisplay">₡3 500</span>
+        </div>
+      </div>
+      <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+        <div style="font-size:2rem">📎</div>
+        <div id="dropText" class="fw-semibold mt-1">Tocá para subir el comprobante</div>
+        <div class="text-muted small">Imagen (JPG, PNG, HEIC, WEBP) o PDF</div>
+        <img id="previewImg" src="" style="max-height:160px;border-radius:8px;margin-top:10px;display:none">
+        <div id="pdfBadge" style="display:none" class="text-success fw-semibold mt-2">📄 <span id="pdfName"></span></div>
+      </div>
+      <input type="file" id="fileInput" accept="image/*,.pdf" style="display:none" onchange="onFileSelect(this)">
+      <div id="uploadStatus" class="text-muted small text-center mt-2"></div>
+      <div class="d-flex gap-2 mt-3">
+        <button class="btn btn-outline-secondary fw-semibold" onclick="volverBuscar()">← Otro</button>
+        <button id="btnSubir" class="btn btn-success w-100 fw-semibold" onclick="subirComprobante()" disabled>
+          📤 Enviar comprobante
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── PASO 3 alt: Esperando verificación ────────────────────────────── -->
+  <div id="pasoEspera" style="display:none" class="mb-3">
+    <div class="status-card espera">
+      <div style="font-size:2.5rem">⏳</div>
+      <div class="fw-bold fs-5 mt-2" id="esperaNombre"></div>
+      <div class="text-muted small mb-3" id="esperaSub"></div>
+      <p class="mb-2"><strong>Comprobante enviado.</strong><br>Esperá la confirmación del administrador.</p>
+      <button class="btn btn-outline-secondary btn-sm" onclick="volverBuscar()">Registrar otro estudiante</button>
+    </div>
+  </div>
+
+  <!-- ── PASO 3 alt: QR confirmado ─────────────────────────────────────── -->
+  <div id="pasoQR" style="display:none" class="mb-3">
+    <div class="alert alert-success text-center mb-3">
+      <div style="font-size:2rem">✅</div>
+      <div class="fw-bold fs-5" id="qrNombre"></div>
+      <div class="text-muted small" id="qrSub"></div>
+      <div class="mt-1"><strong>Pago confirmado.</strong> Mostrá estos QR en la portería.</div>
+    </div>
+    <div class="row g-3 justify-content-center" id="qrCodes"></div>
+    <div class="text-center mt-3">
+      <button class="btn btn-outline-primary btn-sm" onclick="volverBuscar()">Registrar otro estudiante</button>
+    </div>
+  </div>
+
+  <!-- ── PASO 3 alt: Rechazado → resubir ───────────────────────────────── -->
+  <div id="pasoRechazado" style="display:none" class="mb-3">
+    <div class="status-card rechazado mb-3">
+      <div style="font-size:2rem">❌</div>
+      <div class="fw-bold fs-5 mt-1" id="rechNombre"></div>
+      <div class="text-muted small" id="rechSub"></div>
+      <div class="mt-2"><strong>Comprobante rechazado.</strong> Subí uno nuevo.</div>
+    </div>
+    <div class="drop-zone" id="dropZoneR" onclick="document.getElementById('fileInputR').click()">
+      <div style="font-size:2rem">📎</div>
+      <div id="dropTextR" class="fw-semibold mt-1">Tocá para subir nuevo comprobante</div>
+      <div class="text-muted small">Imagen o PDF</div>
+      <img id="previewImgR" src="" style="max-height:160px;border-radius:8px;margin-top:10px;display:none">
+      <div id="pdfBadgeR" style="display:none" class="text-success fw-semibold mt-2">📄 <span id="pdfNameR"></span></div>
+    </div>
+    <input type="file" id="fileInputR" accept="image/*,.pdf" style="display:none" onchange="onFileSelectR(this)">
+    <div class="d-flex gap-2 mt-3">
+      <button class="btn btn-outline-secondary fw-semibold" onclick="volverBuscar()">← Otro</button>
+      <button id="btnSubirR" class="btn btn-danger w-100 fw-semibold" onclick="subirComprobante(true)" disabled>
+        📤 Reenviar comprobante
+      </button>
+    </div>
+  </div>
+
+  <!-- ── Mis entradas (solo si hay sesión) ─────────────────────────────── -->
+  <div id="seccionMisEntradas" style="display:none" class="mt-4">
+    <div class="mis-entradas-card">
+      <div class="header">
+        <span class="fw-bold">🎟️ Mis entradas</span>
+        <button class="btn btn-outline-secondary btn-sm" onclick="cargarMisEntradas()">↻</button>
+      </div>
+      <div id="listaRegistros">
+        <div class="py-3 text-center text-muted small">Cargando…</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div id="toastArea"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+const PRECIO = 3500;
+let   QTY    = 1;
+const SESION_KEY = 'encargado_sesion';
+
+let encargadoCedula = '';
+let current = null;
+let pendingFile = null;
+let debounce;
+
+// ── Sesión ────────────────────────────────────────────────────────────────────
+function guardarSesion(cedula, nombre) {
+  localStorage.setItem(SESION_KEY, JSON.stringify({ cedula, nombre }));
+}
+function leerSesion() {
+  try { return JSON.parse(localStorage.getItem(SESION_KEY)); } catch { return null; }
+}
+function cerrarSesion() {
+  localStorage.removeItem(SESION_KEY);
+  encargadoCedula = '';
+  document.getElementById('cedulaEnc').value = '';
+  document.getElementById('resultList').innerHTML = '';
+  document.getElementById('nombreInput').value = '';
+  document.getElementById('btnSalir').style.display = 'none';
+  document.getElementById('sesionBanda').style.display = 'none';
+  document.getElementById('seccionMisEntradas').style.display = 'none';
+  mostrarPaso('paso0');
+}
+function aplicarSesion(cedula, nombre) {
+  encargadoCedula = cedula;
+  const label = nombre || cedula;
+  document.getElementById('sesionNombre').textContent = label;
+  document.getElementById('sesionCedula').textContent = nombre ? `Cédula: ${cedula}` : '';
+  document.getElementById('sesionBanda').style.display = '';
+  document.getElementById('btnSalir').style.display = '';
+  document.getElementById('seccionMisEntradas').style.display = '';
+  mostrarPaso('paso1');
+  document.getElementById('nombreInput').focus();
+  cargarMisEntradas();
+}
+
+// ── Paso 1: login / registro ──────────────────────────────────────────────────
+function mostrarLogin() {
+  document.getElementById('vistaLogin').style.display    = '';
+  document.getElementById('vistaRegistro').style.display = 'none';
+  document.getElementById('loginErr').style.display      = 'none';
+}
+function mostrarRegistro() {
+  document.getElementById('vistaLogin').style.display    = 'none';
+  document.getElementById('vistaRegistro').style.display = '';
+  document.getElementById('regErr').style.display        = 'none';
+}
+
+document.getElementById('loginCedula').addEventListener('keydown',   e => { if (e.key==='Enter') document.getElementById('loginPassword').focus(); });
+document.getElementById('loginPassword').addEventListener('keydown',  e => { if (e.key==='Enter') hacerLogin(); });
+document.getElementById('regNombre').addEventListener('keydown',      e => { if (e.key==='Enter') document.getElementById('regCedula').focus(); });
+document.getElementById('regCedula').addEventListener('keydown',      e => { if (e.key==='Enter') document.getElementById('regPassword').focus(); });
+document.getElementById('regPassword').addEventListener('keydown',    e => { if (e.key==='Enter') hacerRegistro(); });
+
+async function hacerLogin() {
+  const cedula   = document.getElementById('loginCedula').value.replace(/[-\s]/g, '');
+  const password = document.getElementById('loginPassword').value;
+  const errEl    = document.getElementById('loginErr');
+  if (!cedula || !password) { errEl.textContent = 'Completá todos los campos.'; errEl.style.display = ''; return; }
+  const res  = await fetch('/api/login', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({cedula, password}) });
+  const data = await res.json();
+  if (!data.ok) { errEl.textContent = data.error; errEl.style.display = ''; return; }
+  errEl.style.display = 'none';
+  guardarSesion(cedula, data.nombre);
+  aplicarSesion(cedula, data.nombre);
+}
+
+async function hacerRegistro() {
+  const nombre   = document.getElementById('regNombre').value.trim();
+  const cedula   = document.getElementById('regCedula').value.replace(/[-\s]/g, '');
+  const password = document.getElementById('regPassword').value;
+  const errEl    = document.getElementById('regErr');
+  if (!nombre || !cedula || !password) { errEl.textContent = 'Completá todos los campos.'; errEl.style.display = ''; return; }
+  if (!/^\d{9}$|^\d{11,12}$/.test(cedula)) { errEl.textContent = 'Cédula inválida.'; errEl.style.display = ''; return; }
+  if (password.length < 4) { errEl.textContent = 'La contraseña debe tener al menos 4 caracteres.'; errEl.style.display = ''; return; }
+  const res  = await fetch('/api/registrar', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({cedula, nombre, password}) });
+  const data = await res.json();
+  if (!data.ok) { errEl.textContent = data.error; errEl.style.display = ''; return; }
+  errEl.style.display = 'none';
+  guardarSesion(cedula, data.nombre);
+  aplicarSesion(cedula, data.nombre);
+}
+
+// ── Paso 2: buscar estudiante ─────────────────────────────────────────────────
+document.getElementById('nombreInput').addEventListener('input', e => {
+  clearTimeout(debounce);
+  const val = e.target.value.trim();
+  document.getElementById('resultList').innerHTML = '';
+  if (val.length < 2) { document.getElementById('searching').style.display = 'none'; return; }
+  document.getElementById('searching').style.display = '';
+  debounce = setTimeout(() => buscar(val), 350);
+});
+
+async function buscar(q) {
+  const res  = await fetch(`/api/buscar?nombre=${encodeURIComponent(q)}`);
+  const hits = await res.json();
+  document.getElementById('searching').style.display = 'none';
+  if (!hits.length) {
+    document.getElementById('resultList').innerHTML =
+      '<p class="text-danger small">No se encontró ningún estudiante con ese nombre.</p>';
+    return;
+  }
+  if (hits.length === 1) { elegir(hits[0]); return; }
+  document.getElementById('resultList').innerHTML = hits.map(s => `
+    <div class="result-item" onclick='elegir(${JSON.stringify(s)})'>
+      <div class="fw-semibold">${s.nombre}</div>
+      <div class="text-muted" style="font-size:.82rem">Sección ${s.section} · Cédula ${s.cedula}</div>
+    </div>`).join('');
+}
+
+function elegir(s) {
+  document.getElementById('resultList').innerHTML = '';
+  document.getElementById('nombreInput').value = '';
+  irPaso3(s);
+}
+
+// ── Paso 3: según estado ──────────────────────────────────────────────────────
+function irPaso3(s) {
+  current = s; pendingFile = null;
+
+  if (s.verificacion === 'confirmado') {
+    document.getElementById('qrNombre').textContent = s.nombre;
+    document.getElementById('qrSub').textContent    = `Sección ${s.section} · ${s.cantidad} entrada${s.cantidad !== 1 ? 's' : ''}`;
+    const cont = document.getElementById('qrCodes');
+    cont.innerHTML = '';
+    s.tokens.forEach(t => {
+      const col = document.createElement('div');
+      col.className = 'col-6 text-center';
+      col.innerHTML = `
+        <div class="qr-box">
+          <div id="qr${t.ticket}"></div>
+          <div class="fw-bold small mt-2">Entrada ${t.ticket}</div>
+          <div class="text-muted" style="font-size:.72rem">${t.used ? '✅ Usada · '+t.hora : 'No usada aún'}</div>
+        </div>`;
+      cont.appendChild(col);
+      setTimeout(() => new QRCode(document.getElementById(`qr${t.ticket}`), {
+        text: t.token, width: 150, height: 150,
+        colorDark:'#000', colorLight:'#fff', correctLevel: QRCode.CorrectLevel.H
+      }), 50);
+    });
+    mostrarPaso('pasoQR');
+
+  } else if (s.verificacion === 'por_verificar') {
+    document.getElementById('esperaNombre').textContent = s.nombre;
+    document.getElementById('esperaSub').textContent    = `Sección ${s.section}`;
+    mostrarPaso('pasoEspera');
+
+  } else if (s.verificacion === 'rechazado') {
+    document.getElementById('rechNombre').textContent = s.nombre;
+    document.getElementById('rechSub').textContent    = `Sección ${s.section}`;
+    resetDropR();
+    mostrarPaso('pasoRechazado');
+
+  } else {
+    document.getElementById('subirNombre').textContent = s.nombre;
+    document.getElementById('subirSub').textContent    = `Sección ${s.section} · Cédula ${s.cedula}`;
+    resetDrop();
+    mostrarPaso('pasoSubir');
+  }
+}
+
+function volverBuscar() {
+  current = null; pendingFile = null;
+  document.getElementById('nombreInput').value = '';
+  document.getElementById('resultList').innerHTML = '';
+  mostrarPaso('paso1');
+  document.getElementById('nombreInput').focus();
+}
+
+// ── Subir comprobante ─────────────────────────────────────────────────────────
+function cambiarQty(delta) {
+  QTY = Math.max(1, QTY + delta);
+  document.getElementById('qtyDisplay').textContent  = QTY;
+  document.getElementById('montoDisplay').textContent = '₡' + fmt(QTY * PRECIO);
+}
+
+function resetDrop() {
+  QTY = 1;
+  document.getElementById('qtyDisplay').textContent  = '1';
+  document.getElementById('montoDisplay').textContent = '₡' + fmt(PRECIO);
+  document.getElementById('previewImg').style.display = 'none';
+  document.getElementById('pdfBadge').style.display   = 'none';
+  document.getElementById('dropText').textContent     = 'Tocá para subir el comprobante';
+  document.getElementById('btnSubir').disabled        = true;
+  document.getElementById('uploadStatus').textContent = '';
+}
+function resetDropR() {
+  document.getElementById('previewImgR').style.display = 'none';
+  document.getElementById('pdfBadgeR').style.display   = 'none';
+  document.getElementById('dropTextR').textContent     = 'Tocá para subir nuevo comprobante';
+  document.getElementById('btnSubirR').disabled        = true;
+}
+
+const dz = document.getElementById('dropZone');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('over'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('over'));
+dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('over'); if (e.dataTransfer.files[0]) setFile(e.dataTransfer.files[0]); });
+
+const dzR = document.getElementById('dropZoneR');
+dzR.addEventListener('dragover', e => { e.preventDefault(); dzR.classList.add('over'); });
+dzR.addEventListener('dragleave', () => dzR.classList.remove('over'));
+dzR.addEventListener('drop', e => { e.preventDefault(); dzR.classList.remove('over'); if (e.dataTransfer.files[0]) setFileR(e.dataTransfer.files[0]); });
+
+function onFileSelect(inp) { if (inp.files[0]) setFile(inp.files[0]); }
+function onFileSelectR(inp) { if (inp.files[0]) setFileR(inp.files[0]); }
+
+function setFile(file) {
+  pendingFile = file;
+  document.getElementById('btnSubir').disabled = false;
+  if (file.name.toLowerCase().endsWith('.pdf')) {
+    document.getElementById('previewImg').style.display = 'none';
+    document.getElementById('pdfBadge').style.display   = '';
+    document.getElementById('pdfName').textContent      = file.name;
+    document.getElementById('dropText').textContent     = 'Tocá para cambiar';
+  } else {
+    document.getElementById('pdfBadge').style.display = 'none';
+    const r = new FileReader();
+    r.onload = e => { const img = document.getElementById('previewImg'); img.src = e.target.result; img.style.display = 'block'; document.getElementById('dropText').textContent = 'Tocá para cambiar'; };
+    r.readAsDataURL(file);
+  }
+}
+
+function setFileR(file) {
+  pendingFile = file;
+  document.getElementById('btnSubirR').disabled = false;
+  if (file.name.toLowerCase().endsWith('.pdf')) {
+    document.getElementById('previewImgR').style.display = 'none';
+    document.getElementById('pdfBadgeR').style.display   = '';
+    document.getElementById('pdfNameR').textContent      = file.name;
+    document.getElementById('dropTextR').textContent     = 'Tocá para cambiar';
+  } else {
+    document.getElementById('pdfBadgeR').style.display = 'none';
+    const r = new FileReader();
+    r.onload = e => { const img = document.getElementById('previewImgR'); img.src = e.target.result; img.style.display = 'block'; document.getElementById('dropTextR').textContent = 'Tocá para cambiar'; };
+    r.readAsDataURL(file);
+  }
+}
+
+async function subirComprobante(isRechazado = false) {
+  if (!pendingFile || !current) return;
+  const btnId = isRechazado ? 'btnSubirR' : 'btnSubir';
+  const btn   = document.getElementById(btnId);
+  btn.disabled = true; btn.textContent = 'Enviando…';
+
+  const fd = new FormData();
+  fd.append('id',               current.id);
+  fd.append('imagen',           pendingFile);
+  fd.append('cantidad',         QTY);
+  fd.append('encargado_cedula', encargadoCedula);
+  fd.append('encargado_nombre', document.getElementById('sesionNombre').textContent);
+
+  const res  = await fetch('/api/upload', { method:'POST', body: fd });
+  const data = await res.json();
+  btn.textContent = isRechazado ? '📤 Reenviar comprobante' : '📤 Enviar comprobante';
+
+  if (!data.ok) { showToast('Error al subir el archivo', 'danger'); btn.disabled = false; return; }
+  showToast(`✓ Comprobante enviado — ${current.nombre}`, 'success');
+
+  // refrescar datos y volver a buscar
+  await cargarMisEntradas();
+  volverBuscar();
+}
+
+// ── Mis entradas ──────────────────────────────────────────────────────────────
+async function cargarMisEntradas() {
+  const res  = await fetch('/api/students');
+  const all  = await res.json();
+  const mias = all.filter(s => s.verificacion && s.encargado_cedula === encargadoCedula);
+  renderMisEntradas(mias);
+}
+
+function renderMisEntradas(lista) {
+  const el = document.getElementById('listaRegistros');
+  if (!lista.length) {
+    el.innerHTML = '<div class="py-3 text-center text-muted small">Aún no tenés registros.</div>';
+    return;
+  }
+  el.innerHTML = lista.map(s => {
+    const badge = s.verificacion === 'confirmado'
+      ? '<span class="badge bg-success">Confirmado ✓</span>'
+      : s.verificacion === 'rechazado'
+      ? '<span class="badge bg-danger">Rechazado</span>'
+      : '<span class="badge bg-warning text-dark">Por verificar</span>';
+    const btn = s.verificacion === 'confirmado'
+      ? `<button class="btn btn-success btn-sm mt-2 w-100" onclick='irPaso3(${JSON.stringify(s)})'>🎟️ Ver QR</button>`
+      : s.verificacion === 'rechazado'
+      ? `<button class="btn btn-outline-danger btn-sm mt-2 w-100" onclick='irPaso3(${JSON.stringify(s)})'>↑ Resubir comprobante</button>`
+      : '';
+    return `
+      <div class="reg-row">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <div class="fw-semibold">${s.nombre}</div>
+            <div class="text-muted" style="font-size:.8rem">Sección ${s.section} · 2 entradas · ₡${fmt(s.monto)}</div>
+          </div>
+          ${badge}
+        </div>
+        ${btn}
+      </div>`;
+  }).join('');
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+const PASOS = ['paso0','paso1','pasoSubir','pasoEspera','pasoQR','pasoRechazado'];
+function mostrarPaso(id) {
+  PASOS.forEach(p => document.getElementById(p).style.display = p === id ? '' : 'none');
+}
+
+function badgeClass(s) {
+  if (s.verificacion === 'confirmado')   return 'bg-success';
+  if (s.verificacion === 'por_verificar') return 'bg-warning text-dark';
+  if (s.verificacion === 'rechazado')    return 'bg-danger';
+  return 'bg-secondary';
+}
+function badgeLabel(s) {
+  if (s.verificacion === 'confirmado')   return 'Confirmado ✓';
+  if (s.verificacion === 'por_verificar') return 'Por verificar';
+  if (s.verificacion === 'rechazado')    return 'Rechazado';
+  return 'Pendiente';
+}
+function fmt(n) { return n.toLocaleString('es-CR'); }
+
+function showToast(msg, type) {
+  const d = document.createElement('div');
+  d.className = `alert alert-${type} alert-dismissible shadow mb-2`;
+  d.innerHTML = `<strong>${msg}</strong>
+    <button type="button" class="btn-close" onclick="this.parentElement.remove()"></button>`;
+  document.getElementById('toastArea').prepend(d);
+  setTimeout(() => d.remove(), 5000);
+}
+
+// ── Inicio ────────────────────────────────────────────────────────────────────
+const sesion = leerSesion();
+if (sesion) {
+  aplicarSesion(sesion.cedula, sesion.nombre);
+} else {
+  mostrarPaso('paso0');
+}
+</script>
+</body>
+</html>

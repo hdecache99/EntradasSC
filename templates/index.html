@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entradas · Comedy show</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<style>
+  body { background:#f8f9fa; font-family:'Segoe UI',sans-serif; }
+  .stat-card { border-radius:12px; border:none; box-shadow:0 2px 8px rgba(0,0,0,.08); }
+  #searchBox { font-size:1.1rem; border-radius:10px; }
+  .student-row { cursor:pointer; transition:background .15s; }
+  .student-row:hover { background:#e8f4ff; }
+  #toastMsg { position:fixed; bottom:20px; right:20px; z-index:9999; min-width:220px; }
+
+  /* verification queue */
+  .ver-card { border-radius:12px; border:2px solid #fd7e14; background:#fff8f0; cursor:pointer; transition:box-shadow .15s; }
+  .ver-card:hover { box-shadow:0 4px 12px rgba(253,126,20,.2); }
+  .ver-thumb { width:72px; height:72px; object-fit:cover; border-radius:8px; border:1px solid #ddd; cursor:zoom-in; }
+
+  /* upload zone */
+  #dropZone { border:2px dashed #adb5bd; border-radius:10px; padding:20px; text-align:center; cursor:pointer; transition:border-color .2s, background .2s; }
+  #dropZone.dragover { border-color:#0d6efd; background:#f0f5ff; }
+  #previewImg { max-height:180px; border-radius:8px; display:none; margin-top:10px; }
+</style>
+</head>
+<body>
+<div class="container py-4">
+
+  <!-- Header -->
+  <div class="d-flex justify-content-between align-items-center mb-1">
+    <h3 class="fw-bold mb-0">Comedy show</h3>
+    <div class="d-flex gap-2">
+      <a href="/" class="btn btn-outline-secondary btn-sm">← Menú</a>
+      <a href="/api/descargar-excel" class="btn btn-outline-success btn-sm">⬇ Excel</a>
+      <a href="/porteria" class="btn btn-dark btn-sm">🚪 Portería</a>
+      <a href="/logout" class="btn btn-outline-danger btn-sm">Salir</a>
+    </div>
+  </div>
+  <p class="text-muted mb-4">Colegio del Sagrado Corazón de Jesús</p>
+
+  <!-- Stats -->
+  <div class="row g-3 mb-4" id="stats"></div>
+
+  <!-- Verification queue -->
+  <div id="verQueue" style="display:none" class="mb-4">
+    <h6 class="fw-bold text-warning mb-2">⏳ Comprobantes por verificar</h6>
+    <div class="row g-2" id="verCards"></div>
+  </div>
+
+  <!-- Filters -->
+  <div class="row g-2 mb-3 align-items-center">
+    <div class="col-md-6">
+      <input type="text" id="searchBox" class="form-control" placeholder="Buscar por nombre o cédula...">
+    </div>
+    <div class="col-auto">
+      <select id="filterSection" class="form-select">
+        <option value="">Todas las secciones</option>
+        <option>11-1</option><option>11-2</option><option>11-3</option><option>11-4</option>
+      </select>
+    </div>
+    <div class="col-auto">
+      <select id="filterStatus" class="form-select">
+        <option value="">Todos</option>
+        <option value="pagado">Pagados</option>
+        <option value="pendiente">Pendientes</option>
+        <option value="por_verificar">Por verificar</option>
+      </select>
+    </div>
+    <div class="col-auto">
+      <button class="btn btn-outline-secondary btn-sm" onclick="reload()">↻</button>
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="card border-0 shadow-sm">
+    <div class="card-body p-0">
+      <table class="table table-hover mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Sección</th><th>Nombre</th><th>Cédula</th>
+            <th class="text-center">Entradas</th>
+            <th class="text-end">Monto</th>
+            <th class="text-center">Estado</th>
+            <th class="text-center">Acción</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+  <p class="text-muted mt-2 small" id="countLabel"></p>
+</div>
+
+<!-- Payment / Upload Modal -->
+<div class="modal fade" id="payModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header border-0 pb-0">
+        <h5 class="modal-title fw-bold" id="modalName"></h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body pt-1">
+        <p class="text-muted small mb-3" id="modalInfo"></p>
+
+        <!-- qty -->
+        <label class="form-label fw-semibold">Cantidad de entradas</label>
+        <div class="d-flex align-items-center gap-2 mb-3">
+          <button class="btn btn-outline-secondary" onclick="changeQty(-1)">−</button>
+          <input type="number" id="qtyInput" class="form-control text-center" min="1" max="20" value="1" style="width:80px">
+          <button class="btn btn-outline-secondary" onclick="changeQty(1)">+</button>
+          <span class="text-muted small">× ₡2.000</span>
+        </div>
+        <p class="fw-bold fs-5 text-success mb-3">Total: ₡<span id="totalLabel">2000</span></p>
+
+        <hr class="my-3">
+
+        <!-- comprobante -->
+        <label class="form-label fw-semibold">Comprobante SINPE</label>
+        <div id="dropZone" onclick="document.getElementById('fileInput').click()">
+          <div id="dropText">📎 Tocá aquí o arrastrá la imagen del comprobante</div>
+          <img id="previewImg" src="" alt="preview">
+        </div>
+        <input type="file" id="fileInput" accept="image/*" style="display:none" onchange="onFileSelect(this)">
+        <div id="uploadStatus" class="mt-2 small text-muted"></div>
+      </div>
+      <div class="modal-footer border-0 pt-0 flex-column gap-2">
+        <button class="btn btn-success w-100" onclick="confirmPay(true)">✓ Confirmar pago manualmente</button>
+        <button class="btn btn-primary w-100" onclick="uploadAndSave()">📤 Subir comprobante y marcar por verificar</button>
+        <button class="btn btn-outline-danger w-100" onclick="confirmPay(false)">✕ Quitar pago</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Image lightbox -->
+<div class="modal fade" id="imgModal" tabindex="-1">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content bg-dark border-0">
+      <div class="modal-header border-0 pb-0">
+        <h6 class="text-white mb-0" id="imgModalTitle"></h6>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body text-center p-2">
+        <img id="imgModalSrc" src="" class="img-fluid rounded" style="max-height:80vh">
+      </div>
+      <div class="modal-footer border-0 pt-0 justify-content-center gap-2" id="verBtns"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toastMsg" class="toast align-items-center text-white border-0" role="alert">
+  <div class="d-flex">
+    <div class="toast-body fw-semibold" id="toastText"></div>
+    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+let all = [], current = null, pendingFile = null;
+const payModal = new bootstrap.Modal(document.getElementById('payModal'));
+const imgModal = new bootstrap.Modal(document.getElementById('imgModal'));
+const toast    = new bootstrap.Toast(document.getElementById('toastMsg'), {delay:2500});
+
+async function reload() {
+  const res = await fetch('/api/students');
+  all = await res.json();
+  render();
+  renderStats();
+  renderVerQueue();
+}
+
+function fmt(n) { return n.toLocaleString('es-CR'); }
+
+function renderStats() {
+  const pagados   = all.filter(s => s.pagado).length;
+  const pendientes = all.filter(s => !s.pagado && s.verificacion !== 'por_verificar').length;
+  const porVer    = all.filter(s => s.verificacion === 'por_verificar').length;
+  const total     = all.filter(s => s.pagado).reduce((a,s) => a + s.monto, 0);
+  const entradas  = all.filter(s => s.pagado).reduce((a,s) => a + s.cantidad, 0);
+
+  document.getElementById('stats').innerHTML = `
+    <div class="col-6 col-md"><div class="card stat-card p-3 text-center">
+      <div class="fs-2 fw-bold text-success">${pagados}</div><div class="text-muted small">Pagaron</div></div></div>
+    <div class="col-6 col-md"><div class="card stat-card p-3 text-center">
+      <div class="fs-2 fw-bold text-danger">${pendientes}</div><div class="text-muted small">Pendientes</div></div></div>
+    <div class="col-6 col-md"><div class="card stat-card p-3 text-center border-warning border-2">
+      <div class="fs-2 fw-bold text-warning">${porVer}</div><div class="text-muted small">Por verificar</div></div></div>
+    <div class="col-6 col-md"><div class="card stat-card p-3 text-center">
+      <div class="fs-2 fw-bold text-primary">${entradas}</div><div class="text-muted small">Entradas</div></div></div>
+    <div class="col-12 col-md"><div class="card stat-card p-3 text-center">
+      <div class="fs-2 fw-bold text-dark">₡${fmt(total)}</div><div class="text-muted small">Recaudado</div></div></div>`;
+}
+
+function renderVerQueue() {
+  const pending = all.filter(s => s.verificacion === 'por_verificar');
+  const queue   = document.getElementById('verQueue');
+  const cards   = document.getElementById('verCards');
+  queue.style.display = pending.length ? '' : 'none';
+  cards.innerHTML = pending.map(s => `
+    <div class="col-sm-6 col-md-4">
+      <div class="ver-card p-3" onclick="openImgModal('${s.id.replace(/'/g,"\\'")}')">
+        <div class="d-flex gap-2 align-items-start">
+          <img src="/uploads/${s.imagen}" class="ver-thumb" alt="comprobante">
+          <div>
+            <div class="fw-semibold small">${s.nombre}</div>
+            <div class="text-muted" style="font-size:.75rem">Sección ${s.section}</div>
+            <div class="text-muted" style="font-size:.75rem">${s.cedula}</div>
+            ${s.encargado_cedula ? `<div class="text-muted" style="font-size:.72rem">Encargado: ${s.encargado_nombre || ''} · ${s.encargado_cedula}</div>` : ''}
+            <span class="badge bg-warning text-dark mt-1" style="font-size:.7rem">Por verificar</span>
+          </div>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function statusBadge(s) {
+  if (s.verificacion === 'por_verificar') return '<span class="badge bg-warning text-dark">Por verificar</span>';
+  if (s.pagado) return '<span class="badge bg-success">Pagado</span>';
+  return '<span class="badge bg-danger">Pendiente</span>';
+}
+
+function filtered() {
+  const q   = document.getElementById('searchBox').value.toLowerCase();
+  const sec = document.getElementById('filterSection').value;
+  const st  = document.getElementById('filterStatus').value;
+  return all.filter(s => {
+    const mQ  = !q  || s.nombre.toLowerCase().includes(q) || s.cedula.includes(q);
+    const mS  = !sec || s.section === sec;
+    const mSt = !st  || (st==='pagado' ? s.pagado : st==='pendiente' ? !s.pagado && s.verificacion!=='por_verificar' : s.verificacion===st);
+    return mQ && mS && mSt;
+  });
+}
+
+function render() {
+  const list = filtered();
+  document.getElementById('tbody').innerHTML = list.map(s => `
+    <tr class="student-row" onclick="openModal('${s.id.replace(/'/g,"\\'")}')">
+      <td><span class="badge bg-secondary" style="font-size:.72rem">${s.section}</span></td>
+      <td>${s.nombre}</td>
+      <td class="text-muted small">${s.cedula}</td>
+      <td class="text-center">${s.cantidad||'—'}</td>
+      <td class="text-end">${s.cantidad ? '₡'+fmt(s.monto) : '—'}</td>
+      <td class="text-center">${statusBadge(s)}</td>
+      <td class="text-center text-primary small">Editar</td>
+    </tr>`).join('');
+  document.getElementById('countLabel').textContent = `${list.length} de ${all.length} estudiantes`;
+}
+
+function openModal(id) {
+  current = all.find(s => s.id === id);
+  if (!current) return;
+  pendingFile = null;
+  document.getElementById('modalName').textContent   = current.nombre;
+  document.getElementById('modalInfo').textContent   = `Sección ${current.section} · Cédula ${current.cedula}`;
+  document.getElementById('qtyInput').value          = current.cantidad || 1;
+  document.getElementById('uploadStatus').textContent = '';
+  const prev = document.getElementById('previewImg');
+  const dropText = document.getElementById('dropText');
+  if (current.imagen) {
+    prev.src = `/uploads/${current.imagen}`;
+    prev.style.display = 'block';
+    dropText.textContent = '📎 Reemplazar imagen';
+  } else {
+    prev.style.display = 'none';
+    dropText.textContent = '📎 Tocá aquí o arrastrá la imagen del comprobante';
+  }
+  updateTotal();
+  payModal.show();
+}
+
+function openImgModal(id) {
+  const s = all.find(x => x.id === id);
+  if (!s || !s.imagen) return;
+  document.getElementById('imgModalTitle').textContent = s.nombre + ' · ' + s.cedula;
+  document.getElementById('imgModalSrc').src = `/uploads/${s.imagen}`;
+  document.getElementById('verBtns').innerHTML = `
+    <button class="btn btn-success" onclick="verify('${id}','confirmar')">✓ Confirmar pago</button>
+    <button class="btn btn-danger"  onclick="verify('${id}','rechazar')">✕ Rechazar</button>
+    <button class="btn btn-outline-secondary btn-sm" onclick="verify('${id}','quitar')">Eliminar comprobante</button>`;
+  imgModal.show();
+}
+
+async function verify(id, action) {
+  await fetch('/api/verify', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({id, action})
+  });
+  imgModal.hide();
+  showToast(action==='confirmar' ? '✓ Pago confirmado' : action==='rechazar' ? 'Pago rechazado' : 'Comprobante eliminado',
+            action==='confirmar');
+  await reload();
+}
+
+function changeQty(delta) {
+  const inp = document.getElementById('qtyInput');
+  inp.value = Math.max(1, parseInt(inp.value||1) + delta);
+  updateTotal();
+}
+function updateTotal() {
+  document.getElementById('totalLabel').textContent =
+    (parseInt(document.getElementById('qtyInput').value||1)*2000).toLocaleString('es-CR');
+}
+document.getElementById('qtyInput').addEventListener('input', updateTotal);
+
+// drag and drop
+const dz = document.getElementById('dropZone');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('dragover'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+dz.addEventListener('drop', e => {
+  e.preventDefault(); dz.classList.remove('dragover');
+  const file = e.dataTransfer.files[0];
+  if (file) setFile(file);
+});
+
+function onFileSelect(input) { if (input.files[0]) setFile(input.files[0]); }
+
+function setFile(file) {
+  pendingFile = file;
+  document.getElementById('uploadStatus').textContent = `📎 ${file.name}`;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = document.getElementById('previewImg');
+    img.src = e.target.result;
+    img.style.display = 'block';
+    document.getElementById('dropText').textContent = '📎 Reemplazar imagen';
+  };
+  reader.readAsDataURL(file);
+}
+
+async function uploadAndSave() {
+  if (!pendingFile) { showToast('Seleccioná una imagen primero', false); return; }
+  const fd = new FormData();
+  fd.append('id', current.id);
+  fd.append('imagen', pendingFile);
+  document.getElementById('uploadStatus').textContent = 'Subiendo...';
+  const res  = await fetch('/api/upload', {method:'POST', body: fd});
+  const data = await res.json();
+  if (!data.ok) { showToast('Error al subir imagen', false); return; }
+  payModal.hide();
+  showToast('Comprobante subido · Pendiente de verificación', true);
+  await reload();
+}
+
+async function confirmPay(pagado) {
+  const cantidad = parseInt(document.getElementById('qtyInput').value||1);
+  await fetch('/api/pay', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({id:current.id, cantidad, pagado})
+  });
+  payModal.hide();
+  showToast(pagado ? `✓ Pago registrado` : 'Pago eliminado', pagado);
+  await reload();
+}
+
+function showToast(msg, ok) {
+  const el = document.getElementById('toastMsg');
+  el.className = `toast align-items-center text-white border-0 bg-${ok?'success':'warning'}`;
+  document.getElementById('toastText').textContent = msg;
+  toast.show();
+}
+
+document.getElementById('searchBox').addEventListener('input', render);
+document.getElementById('filterSection').addEventListener('change', render);
+document.getElementById('filterStatus').addEventListener('change', render);
+
+reload();
+</script>
+</body>
+</html>

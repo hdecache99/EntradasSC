@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Acceso · Comedy show</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<style>
+  body {
+    min-height:100vh; display:flex; align-items:center; justify-content:center;
+    background:linear-gradient(135deg,#0d1117 0%,#161b22 100%);
+    font-family:'Segoe UI',sans-serif; padding:24px;
+  }
+  .card-login {
+    width:100%; max-width:380px;
+    background:#fff; border-radius:20px;
+    box-shadow:0 8px 32px rgba(0,0,0,.3);
+    overflow:hidden;
+  }
+  .card-header-custom {
+    padding:28px 28px 20px;
+    background:{% if role == 'admin' %}#1f6feb{% else %}#238636{% endif %};
+    color:#fff; text-align:center;
+  }
+  .card-header-custom .icon { font-size:2.5rem; }
+  .card-header-custom h5 { font-weight:800; margin:8px 0 2px; }
+  .card-header-custom small { opacity:.85; }
+  .card-body-custom { padding:28px; }
+  .form-control { border-radius:10px; padding:12px 14px; border:2px solid #dee2e6; }
+  .form-control:focus { border-color:{% if role == 'admin' %}#1f6feb{% else %}#238636{% endif %}; box-shadow:none; }
+  .btn-acceder {
+    background:{% if role == 'admin' %}#1f6feb{% else %}#238636{% endif %};
+    border:none; border-radius:10px; padding:12px;
+    font-weight:700; color:#fff; width:100%; font-size:1rem;
+  }
+  .btn-acceder:hover { opacity:.9; color:#fff; }
+</style>
+</head>
+<body>
+<div class="card-login">
+  <div class="card-header-custom">
+    <div class="icon">{% if role == 'admin' %}🔑{% else %}🚪{% endif %}</div>
+    <h5>{% if role == 'admin' %}Administración{% else %}Portería{% endif %}</h5>
+    <small>Comedy show · Sagrado Corazón</small>
+  </div>
+  <div class="card-body-custom">
+    {% if error %}
+    <div class="alert alert-danger py-2 small mb-3">{{ error }}</div>
+    {% endif %}
+    <form method="POST">
+      <input type="hidden" name="role" value="{{ role }}">
+      <input type="hidden" name="next" value="{{ next }}">
+      <label class="form-label small fw-semibold text-muted mb-1">CONTRASEÑA</label>
+      <input type="password" name="password" class="form-control mb-3"
+        placeholder="Ingresá la contraseña" autofocus autocomplete="current-password">
+      <button type="submit" class="btn-acceder">Ingresar →</button>
+    </form>
+    <div class="text-center mt-3">
+      <a href="/" class="text-muted small">← Volver al menú</a>
+    </div>
+  </div>
+</div>
+</body>
+</html>
