@@ -5,3 +5,7 @@ checkins.json
 payments.json
 accounts.json
 .env
+.claude/
+*.bat
+*.docx
+pagos_comedy_show.xlsx
